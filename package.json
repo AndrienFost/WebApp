@@ -1,0 +1,14 @@
+{
+  "name": "study-grove",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A small browser-based study planner demo.",
+  "scripts": {
+    "start": "node --env-file=.env app.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20.6"
+  }
+}

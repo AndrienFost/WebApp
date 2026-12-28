@@ -1,15 +1,13 @@
-How to run the website
+How to run Study Grove
 ======================
 
-1. Open a terminal in this project
+1. Copy .env.example to .env if .env does not already exist.
+   In PowerShell: Copy-Item .env.example .env
 
-2. Start the server:
+2. Open a terminal in the project folder and run:
    node --env-file=.env app.js
 
-3. Open this address in your browser:
-   http://localhost:3000
+3. Open http://localhost:3000 in your browser.
 
-Keep the terminal open while using the website. To stop the server, press
-Ctrl+C in that terminal.
-
-The .env file sets the server port to 3000.
+Keep the terminal open while using the website. Press Ctrl+C in that terminal
+to stop the server. Your study plan is saved in this browser's local storage.

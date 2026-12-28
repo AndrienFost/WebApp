@@ -1,22 +1,132 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f6f7fb" />
-    <title>WebApp</title>
-    <link rel="stylesheet" href="/style.css" />
+    <meta name="theme-color" content="#f6f7f4" />
+    <meta name="description" content="A simple study planner that keeps your next steps in one place." />
+    <title>Study Grove - a small plan for your next study session</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./client/main.js"></script>
   </head>
   <body>
-    <main class="page">
-      <section class="welcome" aria-labelledby="welcome-title">
-        <div class="mark" aria-hidden="true">W</div>
-        <p class="eyebrow">A fresh start</p>
-        <h1 id="welcome-title">Your website is up and running.</h1>
-        <p class="intro">This is the starting point. You can make it yours from here.</p>
-        <div class="status"><span class="status-dot" aria-hidden="true"></span>Running locally</div>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Study Grove home">
+        <span class="brand-mark" aria-hidden="true">sg</span>
+        <span>study grove</span>
+      </a>
+      <span class="topbar-note">A calm corner for your schoolwork</span>
+    </header>
+
+    <main class="page-shell">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-copy">
+          <p class="eyebrow">Make room for progress</p>
+          <h1 id="page-title">One small step<br class="desktop-break" /> at a time.</h1>
+          <p class="hero-description">Plan a study session, keep track of what's done, and make the next step feel manageable.</p>
+        </div>
+        <div class="hero-note" aria-label="A reminder">
+          <p class="note-label">Note to self</p>
+          <span class="note-icon" aria-hidden="true">*</span>
+          <p>You don't have to do it all today. Just choose what's next.</p>
+        </div>
       </section>
-      <footer>Made for what comes next.</footer>
+
+      <p class="app-message" id="app-message" role="status" aria-live="polite"></p>
+
+      <section class="summary" aria-label="Your study plan summary">
+        <article class="summary-card">
+          <span class="summary-icon icon-leaf" aria-hidden="true">+</span>
+          <div><p class="summary-label">On your plan</p><p class="summary-value"><span id="planned-count">0</span> <span class="summary-unit">tasks</span></p></div>
+        </article>
+        <article class="summary-card">
+          <span class="summary-icon icon-clock" aria-hidden="true">o</span>
+          <div><p class="summary-label">Time to set aside</p><p class="summary-value"><span id="planned-minutes">0</span> <span class="summary-unit">minutes</span></p></div>
+        </article>
+        <article class="summary-card">
+          <span class="summary-icon icon-check" aria-hidden="true">+</span>
+          <div><p class="summary-label">Already completed</p><p class="summary-value"><span id="completed-count">0</span> <span class="summary-unit">tasks</span></p></div>
+        </article>
+      </section>
+
+      <div class="workspace">
+        <section class="planner-panel" aria-labelledby="form-heading">
+          <div class="panel-heading">
+            <p class="section-kicker">Your next step</p>
+            <h2 id="form-heading">Plan a study task</h2>
+            <p class="panel-description">Keep it clear and small enough to get started.</p>
+          </div>
+
+          <form id="task-form" novalidate>
+            <div class="field-group">
+              <label for="task-title">What will you work on?</label>
+              <input id="task-title" name="title" type="text" minlength="3" maxlength="80" placeholder="e.g. Review fractions" autocomplete="off" required aria-describedby="title-hint title-error" />
+              <p class="field-hint" id="title-hint">Use 3 to 80 characters.</p>
+              <p class="field-error" id="title-error"></p>
+            </div>
+
+            <div class="field-group">
+              <label for="task-subject">Subject</label>
+              <select id="task-subject" name="subject" required aria-describedby="subject-error">
+                <option value="">Choose a subject</option>
+                <option>Mathematics</option>
+                <option>Science</option>
+                <option>Language</option>
+                <option>History</option>
+                <option>Other</option>
+              </select>
+              <p class="field-error" id="subject-error"></p>
+            </div>
+
+            <div class="form-row">
+              <div class="field-group">
+                <label for="task-date">Due date</label>
+                <input id="task-date" name="dueDate" type="date" required aria-describedby="date-error" />
+                <p class="field-error" id="date-error"></p>
+              </div>
+              <div class="field-group">
+                <label for="task-minutes">Study time</label>
+                <div class="input-with-unit">
+                  <input id="task-minutes" name="minutes" type="number" min="10" max="120" step="5" inputmode="numeric" placeholder="30" required aria-describedby="minutes-hint minutes-error" />
+                  <span aria-hidden="true">min</span>
+                </div>
+                <p class="field-hint" id="minutes-hint">10-120, in 5-minute steps.</p>
+                <p class="field-error" id="minutes-error"></p>
+              </div>
+            </div>
+
+            <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+            <div class="form-actions">
+              <button class="button button-primary" id="submit-button" type="submit">Add to my plan <span aria-hidden="true">&gt;</span></button>
+              <button class="button button-quiet" id="cancel-edit" type="button" hidden>Cancel edit</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="tasks-panel" aria-labelledby="tasks-heading">
+          <div class="tasks-heading-row">
+            <div>
+              <p class="section-kicker">Keep your momentum</p>
+              <h2 id="tasks-heading">Your study plan</h2>
+            </div>
+            <span class="list-spark" aria-hidden="true">*</span>
+          </div>
+
+          <div class="filter-row" role="group" aria-label="Filter study tasks">
+            <button class="filter-button" type="button" data-filter="all" aria-pressed="true">All</button>
+            <button class="filter-button" type="button" data-filter="planned" aria-pressed="false">To do</button>
+            <button class="filter-button" type="button" data-filter="completed" aria-pressed="false">Done</button>
+          </div>
+
+          <p class="empty-state" id="empty-state">Your plan is clear. Add a task when you're ready.</p>
+          <div class="task-list" id="task-list" aria-live="polite"></div>
+        </section>
+      </div>
     </main>
+
+    <footer class="site-footer">
+      <span>Study Grove</span>
+      <span>Your plan stays in this browser.</span>
+    </footer>
   </body>
 </html>

@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createSampleTasks } from "../src/study-rules.js";
+import { STORAGE_KEY, loadTasks, saveTasks } from "../client/storage.js";
+
+function makeStorage(initial = new Map()) {
+  const values = initial;
+  return {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, value); },
+  };
+}
+
+test("first visit returns sample tasks and saves them for later visits", () => {
+  const storage = makeStorage();
+  const first = loadTasks(storage, new Date(2030, 1, 14));
+  assert.equal(first.source, "first-run");
+  assert.equal(first.tasks.length, 2);
+  assert.equal(saveTasks(storage, first.tasks), true);
+  assert.deepEqual(loadTasks(storage).tasks, first.tasks);
+});
+
+test("saved tasks survive a reload through the storage adapter", () => {
+  const storage = makeStorage();
+  const tasks = createSampleTasks("2030-02-14");
+  assert.equal(saveTasks(storage, tasks), true);
+  assert.equal(storage.getItem(STORAGE_KEY), JSON.stringify(tasks));
+  assert.deepEqual(loadTasks(storage).tasks, tasks);
+});
+
+test("malformed or invalid stored data recovers without crashing", () => {
+  const storage = makeStorage(new Map([[STORAGE_KEY, "not-json"]]));
+  const result = loadTasks(storage, new Date(2030, 1, 14));
+  assert.equal(result.source, "recovered");
+  assert.equal(result.tasks.length, 2);
+});
+
+test("storage failures return sample data and report that persistence is unavailable", () => {
+  const storage = {
+    getItem() { throw new Error("storage disabled"); },
+    setItem() { throw new Error("storage disabled"); },
+  };
+  assert.equal(loadTasks(storage).source, "unavailable");
+  assert.equal(saveTasks(storage, []), false);
+  assert.equal(loadTasks(null).source, "unavailable");
+});
