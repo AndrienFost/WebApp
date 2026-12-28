@@ -28,7 +28,7 @@ node --test
 index.html                   Page structure and form
 style.css                    Responsive layout and visual styles
 app.js                       Local static-file server
-client/main.js               Browser interactions and rendering
+client/main.js               Browser interactions, rendering, and animated counters
 client/storage.js            Local storage read and write handling
 src/study-rules.js           Business rules and fictional sample tasks
 test/                        Rule and storage tests

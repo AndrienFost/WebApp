@@ -16,6 +16,9 @@ const emptyState = document.querySelector("#empty-state");
 const plannedCount = document.querySelector("#planned-count");
 const plannedMinutes = document.querySelector("#planned-minutes");
 const completedCount = document.querySelector("#completed-count");
+const plannedCountText = document.querySelector("#planned-count-text");
+const plannedMinutesText = document.querySelector("#planned-minutes-text");
+const completedCountText = document.querySelector("#completed-count-text");
 
 const fields = {
   title: { input: titleInput, error: document.querySelector("#title-error") },
@@ -66,7 +69,48 @@ function visibleTasks() {
     if (filter === "completed") return task.completed;
     return true;
   });
-  return matching.toSorted((first, second) => first.dueDate.localeCompare(second.dueDate));
+  return [...matching].sort((first, second) => first.dueDate.localeCompare(second.dueDate));
+}
+
+function updateOdometer(element, value) {
+  const next = String(Math.max(0, Math.trunc(Number(value) || 0)));
+  const current = element.dataset.value;
+
+  if (current === undefined || current === next) {
+    element.textContent = next;
+    element.dataset.value = next;
+    return;
+  }
+
+  const reducedMotion = typeof window.matchMedia === "function"
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  element.dataset.value = next;
+
+  if (reducedMotion) {
+    element.className = "odometer";
+    element.textContent = next;
+    return;
+  }
+
+  const direction = Number(next) > Number(current) ? "up" : "down";
+  const outgoing = document.createElement("span");
+  outgoing.className = "odometer-digit odometer-outgoing";
+  outgoing.textContent = current;
+  outgoing.setAttribute("aria-hidden", "true");
+
+  const incoming = document.createElement("span");
+  incoming.className = "odometer-digit odometer-incoming";
+  incoming.textContent = next;
+  incoming.setAttribute("aria-hidden", "true");
+
+  element.className = `odometer odometer--${direction}`;
+  element.replaceChildren(outgoing, incoming);
+  incoming.addEventListener("animationend", () => {
+    if (element.dataset.value === next) {
+      element.className = "odometer";
+      element.textContent = next;
+    }
+  }, { once: true });
 }
 
 function formatDueDate(dateKey) {
@@ -131,9 +175,15 @@ function render() {
       : "There are no tasks in this view yet.";
   }
 
-  plannedCount.textContent = String(tasks.length);
-  plannedMinutes.textContent = String(tasks.filter((task) => !task.completed).reduce((sum, task) => sum + task.minutes, 0));
-  completedCount.textContent = String(tasks.filter((task) => task.completed).length);
+  const count = tasks.length;
+  const minutes = tasks.filter((task) => !task.completed).reduce((sum, task) => sum + task.minutes, 0);
+  const completed = tasks.filter((task) => task.completed).length;
+  updateOdometer(plannedCount, count);
+  updateOdometer(plannedMinutes, minutes);
+  updateOdometer(completedCount, completed);
+  plannedCountText.textContent = String(count);
+  plannedMinutesText.textContent = String(minutes);
+  completedCountText.textContent = String(completed);
 }
 
 function persist(message) {

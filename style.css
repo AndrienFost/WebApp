@@ -180,6 +180,52 @@ h1 {
 .summary-value { margin: 0; color: var(--ink); font-size: 22px; font-weight: 700; letter-spacing: -.04em; }
 .summary-unit { color: #818b84; font-size: 12px; font-weight: 500; letter-spacing: 0; }
 
+.odometer {
+  display: inline-grid;
+  overflow: hidden;
+  vertical-align: bottom;
+  line-height: 1.1;
+}
+
+.odometer-digit {
+  display: block;
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+.odometer--up .odometer-outgoing { animation: odometer-leave-up 360ms ease-in both; }
+.odometer--up .odometer-incoming { animation: odometer-enter-up 360ms ease-out both; }
+.odometer--down .odometer-outgoing { animation: odometer-leave-down 360ms ease-in both; }
+.odometer--down .odometer-incoming { animation: odometer-enter-down 360ms ease-out both; }
+
+@keyframes odometer-leave-up {
+  to { opacity: 0; transform: translateY(-110%); }
+}
+
+@keyframes odometer-enter-up {
+  from { opacity: 0; transform: translateY(110%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes odometer-leave-down {
+  to { opacity: 0; transform: translateY(110%); }
+}
+
+@keyframes odometer-enter-down {
+  from { opacity: 0; transform: translateY(-110%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
 .workspace { display: grid; grid-template-columns: minmax(270px, .82fr) minmax(0, 1.5fr); gap: 18px; align-items: start; }
 
 .planner-panel, .tasks-panel {
@@ -310,4 +356,8 @@ h1 {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  .odometer--up .odometer-outgoing,
+  .odometer--up .odometer-incoming,
+  .odometer--down .odometer-outgoing,
+  .odometer--down .odometer-incoming { animation-duration: .01ms !important; }
 }
