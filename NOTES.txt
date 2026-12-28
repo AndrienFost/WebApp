@@ -1,0 +1,15 @@
+How to run the website
+======================
+
+1. Open a terminal in this project
+
+2. Start the server:
+   node --env-file=.env app.js
+
+3. Open this address in your browser:
+   http://localhost:3000
+
+Keep the terminal open while using the website. To stop the server, press
+Ctrl+C in that terminal.
+
+The .env file sets the server port to 3000.
