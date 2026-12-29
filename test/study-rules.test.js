@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SUBJECTS,
+  SUBJECT_CATEGORIES,
   addDays,
   createSampleTasks,
   completeTaskTimer,
@@ -12,11 +13,13 @@ import {
   pauseTaskTimer,
   startTaskTimer,
   validateTask,
+  validateCategory,
 } from "../src/study-rules.js";
 
 const validDraft = {
   title: "  Practice fractions  ",
   subject: "Mathematics",
+  category: "Algebra",
   dueDate: "2030-02-14",
   minutes: "30",
 };
@@ -33,6 +36,19 @@ test("titles are trimmed and must contain 3 to 80 characters", () => {
 test("subject must be one of the listed choices", () => {
   assert.equal(validateTask({ ...validDraft, subject: SUBJECTS[0] }).errors.subject, undefined);
   assert.match(validateTask({ ...validDraft, subject: "Made up subject" }).errors.subject, /Choose one/);
+});
+
+test("categories must match the subject and Other accepts a trimmed custom category", () => {
+  assert.equal(validateCategory("Mathematics", "Algebra"), "");
+  assert.ok(SUBJECT_CATEGORIES.Science.includes("Biology"));
+  assert.match(validateCategory("Mathematics", "Biology"), /from the list/);
+  assert.match(validateTask({ ...validDraft, category: "" }).errors.category, /Choose a category/);
+  assert.equal(validateCategory("Other", "  Robotics Club  "), "");
+  assert.equal(validateTask({ ...validDraft, subject: "Other", category: " Robotics Club " }).value.category, "Robotics Club");
+  assert.match(validateCategory("Other", " "), /Write a category/);
+  assert.match(validateCategory("Other", "x"), /at least 2/);
+  assert.match(validateCategory("Other", "x".repeat(41)), /40 characters/);
+  assert.match(validateCategory("Not a subject", "Algebra"), /Choose a subject/);
 });
 
 test("due date must be a real calendar date; past due tasks remain editable", () => {

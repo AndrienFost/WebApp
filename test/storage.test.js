@@ -35,6 +35,17 @@ test("saved tasks survive a reload through the storage adapter", () => {
   assert.deepEqual(loadTasks(storage).tasks, tasks);
 });
 
+test("tasks saved before categories were added receive a default category", () => {
+  const storage = makeStorage();
+  const [legacyTask] = createSampleTasks("2030-02-14");
+  delete legacyTask.category;
+  storage.setItem(STORAGE_KEY, JSON.stringify([legacyTask]));
+
+  const loaded = loadTasks(storage);
+  assert.equal(loaded.source, "saved");
+  assert.equal(loaded.tasks[0].category, "Fractions & Ratios");
+});
+
 test("malformed or invalid stored data recovers without crashing", () => {
   const storage = makeStorage(new Map([[STORAGE_KEY, "not-json"]]));
   const result = loadTasks(storage, new Date(2030, 1, 14));

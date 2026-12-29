@@ -142,13 +142,6 @@
 
           <form id="task-form" novalidate>
             <div class="field-group">
-              <label for="task-title">What will you work on?</label>
-              <input id="task-title" name="title" type="text" minlength="3" maxlength="80" placeholder="e.g. Review fractions" autocomplete="off" required aria-describedby="title-hint title-error" />
-              <p class="field-hint" id="title-hint">Use 3 to 80 characters.</p>
-              <p class="field-error" id="title-error"></p>
-            </div>
-
-            <div class="field-group">
               <label for="task-subject">Subject</label>
               <select id="task-subject" name="subject" required aria-describedby="subject-error">
                 <option value="">Choose a subject</option>
@@ -161,16 +154,33 @@
               <p class="field-error" id="subject-error"></p>
             </div>
 
+            <div class="field-group" id="category-group" hidden>
+              <label id="category-label" for="task-category">Category</label>
+              <select id="task-category" name="category" required disabled aria-describedby="category-hint category-error">
+                <option value="">Choose a category</option>
+              </select>
+              <input id="task-custom-category" name="category" type="text" minlength="2" maxlength="40" placeholder="e.g. Robotics" autocomplete="off" required disabled hidden aria-describedby="category-hint category-error" />
+              <p class="field-hint" id="category-hint">Choose a category for this subject.</p>
+              <p class="field-error" id="category-error"></p>
+            </div>
+
+            <div class="field-group">
+              <label for="task-title">What will you work on?</label>
+              <input id="task-title" name="title" type="text" minlength="3" maxlength="80" placeholder="e.g. Review fractions" autocomplete="off" required disabled aria-describedby="title-hint title-error" />
+              <p class="field-hint" id="title-hint">Use 3 to 80 characters.</p>
+              <p class="field-error" id="title-error"></p>
+            </div>
+
             <div class="form-row">
               <div class="field-group">
                 <label for="task-date">Due date</label>
-                <input id="task-date" name="dueDate" type="date" required aria-describedby="date-error" />
+                <input id="task-date" name="dueDate" type="date" required disabled aria-describedby="date-error" />
                 <p class="field-error" id="date-error"></p>
               </div>
               <div class="field-group">
                 <label for="task-minutes">Study time</label>
                 <div class="input-with-unit">
-                  <input id="task-minutes" name="minutes" type="number" min="10" max="120" step="5" inputmode="numeric" placeholder="30" required aria-describedby="minutes-hint minutes-error" />
+                  <input id="task-minutes" name="minutes" type="number" min="10" max="120" step="5" inputmode="numeric" placeholder="30" required disabled aria-describedby="minutes-hint minutes-error" />
                   <span aria-hidden="true">min</span>
                 </div>
                 <p class="field-hint" id="minutes-hint">10-120, in 5-minute steps.</p>

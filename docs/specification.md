@@ -11,6 +11,7 @@ Each task has:
 - `id`: a generated local identifier
 - `title`: the task description
 - `subject`: one of Mathematics, Science, Language, History, or Other
+- `category`: a category from the selected subject, or a custom category for Other
 - `dueDate`: a real calendar date in `YYYY-MM-DD` form
 - `minutes`: the planned study time
 - `completed`: whether the task is done
@@ -20,14 +21,19 @@ Each task has:
 
 1. Trim whitespace from a title. After trimming, it must contain 3–80 characters.
 2. The subject must match one of the five choices shown in the form.
-3. Study time must be a whole number from 10 through 120, in 5-minute steps.
-4. The due date must be a real calendar date. Past dates are allowed so overdue work can still be edited and completed.
+3. A category is required and must be listed for the chosen subject. Other uses a custom category trimmed to 2–40 characters.
+4. Study time must be a whole number from 10 through 120, in 5-minute steps.
+5. The due date must be a real calendar date. Past dates are allowed so overdue work can still be edited and completed.
 
 Each rule is implemented in `src/study-rules.js` and covered by tests in `test/study-rules.test.js`.
+
+Category lists are Mathematics (Algebra, Geometry, Fractions & Ratios, Statistics, Calculus), Science (Biology, Chemistry, Physics, Earth Science), Language (Reading, Writing, Grammar, Vocabulary, Speaking & Listening), and History (Ancient History, World History, Local History, Civics). Other accepts a custom category.
 
 ## User behavior
 
 - The user can add, view, edit, and delete study tasks.
+- The form starts with subject selection. Choosing Mathematics, Science, Language, or History reveals that subject's category list; choosing Other reveals a custom category field.
+- The selected subject and category appear on each task card. Editing a task restores its subject and category.
 - The user can mark a task done and reopen it.
 - Starting a task begins a countdown for its planned minutes. A running timer can be paused and resumed, or completed early. When it reaches zero, the task is marked done automatically.
 - Each task card fills from the bottom as its timer runs, holds its fill while paused, and is fully filled when completed.
@@ -43,6 +49,7 @@ Each rule is implemented in `src/study-rules.js` and covered by tests in `test/s
 
 - Empty, too short, and too long titles show clear field messages.
 - A missing or unlisted subject is rejected.
+- A category from another subject, a missing category, or an empty, too short, or too long custom Other category is rejected.
 - A missing, non-numeric, out-of-range, or non-step duration is rejected.
 - Empty or impossible dates such as February 30 are rejected. Valid past dates are allowed.
 - Invalid input keeps the form and existing task list usable. Errors are shown beside the relevant field.
@@ -58,7 +65,7 @@ Each rule is implemented in `src/study-rules.js` and covered by tests in `test/s
 
 ## Example and edge cases
 
-- Initial sample task: “Review fractions and ratios”, Mathematics, 30 minutes.
+- Initial sample task: “Review fractions and ratios”, Mathematics, Fractions & Ratios, 30 minutes.
 - A title made of spaces is empty after trimming.
 - `2028-02-29` is a real date; `2027-02-29` is not.
 - 10 and 120 minutes are valid; 9, 125, and 17 minutes are invalid.

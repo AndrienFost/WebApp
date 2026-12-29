@@ -1,4 +1,13 @@
 export const SUBJECTS = ["Mathematics", "Science", "Language", "History", "Other"];
+export const SUBJECT_CATEGORIES = {
+  Mathematics: ["Algebra", "Geometry", "Fractions & Ratios", "Statistics", "Calculus"],
+  Science: ["Biology", "Chemistry", "Physics", "Earth Science"],
+  Language: ["Reading", "Writing", "Grammar", "Vocabulary", "Speaking & Listening"],
+  History: ["Ancient History", "World History", "Local History", "Civics"],
+  Other: [],
+};
+export const OTHER_CATEGORY_MIN_LENGTH = 2;
+export const OTHER_CATEGORY_MAX_LENGTH = 40;
 export const TITLE_MIN_LENGTH = 3;
 export const TITLE_MAX_LENGTH = 80;
 export const MINUTES_MIN = 10;
@@ -25,22 +34,53 @@ export function addDays(dateKey, amount) {
   return parsed.toISOString().slice(0, 10);
 }
 
+export function getDefaultCategory(subject) {
+  const defaults = {
+    Mathematics: "Fractions & Ratios",
+    Science: "Biology",
+    Language: "Reading",
+    History: "World History",
+    Other: "General",
+  };
+  return defaults[subject] || "";
+}
+
+export function validateCategory(subject, rawCategory) {
+  const category = typeof rawCategory === "string" ? rawCategory.trim() : "";
+  if (!SUBJECTS.includes(subject)) return "Choose a subject before choosing a category.";
+
+  if (subject === "Other") {
+    if (category.length === 0) return "Write a category for this subject.";
+    if (category.length < OTHER_CATEGORY_MIN_LENGTH) return `Use at least ${OTHER_CATEGORY_MIN_LENGTH} characters for the category.`;
+    if (category.length > OTHER_CATEGORY_MAX_LENGTH) return `Keep the category to ${OTHER_CATEGORY_MAX_LENGTH} characters or fewer.`;
+    return "";
+  }
+
+  if (!category) return "Choose a category for this subject.";
+  return SUBJECT_CATEGORIES[subject].includes(category)
+    ? ""
+    : "Choose a category from the list for this subject.";
+}
+
 export function validateTask(draft) {
   const input = draft && typeof draft === "object" ? draft : {};
   const errors = {};
-  const title = typeof input.title === "string" ? input.title.trim() : "";
+  const subject = typeof input.subject === "string" ? input.subject : "";
+  if (!SUBJECTS.includes(subject)) {
+    errors.subject = "Choose one of the subjects in the list.";
+  }
 
+  const category = typeof input.category === "string" ? input.category.trim() : "";
+  const categoryError = validateCategory(subject, category);
+  if (SUBJECTS.includes(subject) && categoryError) errors.category = categoryError;
+
+  const title = typeof input.title === "string" ? input.title.trim() : "";
   if (title.length === 0) {
     errors.title = "Add a title for this study task.";
   } else if (title.length < TITLE_MIN_LENGTH) {
     errors.title = `Use at least ${TITLE_MIN_LENGTH} characters for the title.`;
   } else if (title.length > TITLE_MAX_LENGTH) {
     errors.title = `Keep the title to ${TITLE_MAX_LENGTH} characters or fewer.`;
-  }
-
-  const subject = typeof input.subject === "string" ? input.subject : "";
-  if (!SUBJECTS.includes(subject)) {
-    errors.subject = "Choose one of the subjects in the list.";
   }
 
   const dueDate = typeof input.dueDate === "string" ? input.dueDate : "";
@@ -65,6 +105,7 @@ export function validateTask(draft) {
     value: {
       title,
       subject,
+      category,
       dueDate,
       minutes,
     },
@@ -77,6 +118,7 @@ export function createSampleTasks(today = getDateKey()) {
       id: "sample-fractions",
       title: "Review fractions and ratios",
       subject: "Mathematics",
+      category: "Fractions & Ratios",
       dueDate: addDays(today, 1),
       minutes: 30,
       completed: false,
@@ -87,6 +129,7 @@ export function createSampleTasks(today = getDateKey()) {
       id: "sample-ecosystems",
       title: "Make a short ecosystems recap",
       subject: "Science",
+      category: "Biology",
       dueDate: addDays(today, 3),
       minutes: 45,
       completed: false,

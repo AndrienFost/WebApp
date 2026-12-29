@@ -4,6 +4,7 @@ import {
   getTaskTimerRemainingMs,
   isTaskTimerFinished,
   pauseTaskTimer,
+  SUBJECT_CATEGORIES,
   startTaskTimer,
   validateTask,
 } from "../src/study-rules.js";
@@ -12,6 +13,10 @@ import { THEMES, loadTasks, loadTheme, saveTasks, saveTheme } from "./storage.js
 const form = document.querySelector("#task-form");
 const titleInput = document.querySelector("#task-title");
 const subjectInput = document.querySelector("#task-subject");
+const categoryGroup = document.querySelector("#category-group");
+const categoryLabel = document.querySelector("#category-label");
+const categorySelect = document.querySelector("#task-category");
+const customCategoryInput = document.querySelector("#task-custom-category");
 const dateInput = document.querySelector("#task-date");
 const minutesInput = document.querySelector("#task-minutes");
 const formHeading = document.querySelector("#form-heading");
@@ -32,6 +37,7 @@ const themeSelect = document.querySelector("#theme-select");
 const fields = {
   title: { input: titleInput, error: document.querySelector("#title-error") },
   subject: { input: subjectInput, error: document.querySelector("#subject-error") },
+  category: { input: categorySelect, error: document.querySelector("#category-error") },
   dueDate: { input: dateInput, error: document.querySelector("#date-error") },
   minutes: { input: minutesInput, error: document.querySelector("#minutes-error") },
 };
@@ -67,8 +73,56 @@ if (loaded.source === "first-run" || loaded.source === "recovered") {
 function setFieldError(name, message = "") {
   const field = fields[name];
   field.error.textContent = message;
-  if (message) field.input.setAttribute("aria-invalid", "true");
-  else field.input.removeAttribute("aria-invalid");
+  const inputs = name === "category" ? [categorySelect, customCategoryInput] : [field.input];
+  const activeInput = getFieldInput(name);
+  for (const input of inputs) {
+    if (message && input === activeInput) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+  }
+}
+
+function getFieldInput(name) {
+  if (name === "category" && subjectInput.value === "Other") return customCategoryInput;
+  return fields[name].input;
+}
+
+function updateCategoryField(category = "") {
+  const subject = subjectInput.value;
+  const categories = SUBJECT_CATEGORIES[subject];
+  const hasSubject = Array.isArray(categories) || subject === "Other";
+  const isCustom = subject === "Other";
+
+  categoryGroup.hidden = !hasSubject;
+  titleInput.disabled = !hasSubject;
+  dateInput.disabled = !hasSubject;
+  minutesInput.disabled = !hasSubject;
+  categorySelect.hidden = !hasSubject || isCustom;
+  categorySelect.disabled = !hasSubject || isCustom;
+  categorySelect.required = hasSubject && !isCustom;
+  customCategoryInput.hidden = !isCustom;
+  customCategoryInput.disabled = !isCustom;
+  customCategoryInput.required = isCustom;
+  categoryLabel.htmlFor = isCustom ? customCategoryInput.id : categorySelect.id;
+
+  if (isCustom) {
+    categorySelect.value = "";
+    customCategoryInput.value = category;
+    document.querySelector("#category-hint").textContent = "Write 2 to 40 characters for your category.";
+  } else {
+    customCategoryInput.value = "";
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Choose a category";
+    categorySelect.replaceChildren(placeholder, ...(categories || []).map((item) => {
+      const option = document.createElement("option");
+      option.value = item;
+      option.textContent = item;
+      return option;
+    }));
+    categorySelect.value = categories?.includes(category) ? category : "";
+    document.querySelector("#category-hint").textContent = "Choose a category for this subject.";
+  }
+  setFieldError("category");
 }
 
 function applyTheme(theme) {
@@ -224,7 +278,13 @@ function createTaskCard(task) {
   const subject = document.createElement("span");
   subject.className = "subject-pill";
   subject.textContent = task.subject;
-  top.append(title, subject);
+  const category = document.createElement("span");
+  category.className = "category-pill";
+  category.textContent = task.category;
+  const labels = document.createElement("div");
+  labels.className = "task-card-labels";
+  labels.append(subject, category);
+  top.append(title, labels);
 
   const meta = document.createElement("div");
   meta.className = "task-meta";
@@ -299,6 +359,7 @@ function persistAndRender(message, cardsToFade = []) {
 
 function resetForm() {
   form.reset();
+  updateCategoryField();
   editingId = null;
   clearErrors();
   formHeading.textContent = "Plan a study task";
@@ -310,8 +371,9 @@ function editTask(id) {
   const task = tasks.find((item) => item.id === id);
   if (!task) return;
   editingId = id;
-  titleInput.value = task.title;
   subjectInput.value = task.subject;
+  updateCategoryField(task.category);
+  titleInput.value = task.title;
   dateInput.value = task.dueDate;
   minutesInput.value = String(task.minutes);
   clearErrors();
@@ -396,7 +458,8 @@ form.addEventListener("submit", (event) => {
   for (const [name, message] of Object.entries(result.errors)) setFieldError(name, message);
   if (!result.valid) {
     formMessage.textContent = "Please check the highlighted fields and try again.";
-    fields[Object.keys(result.errors)[0]]?.input.focus();
+    const firstInvalidField = Object.keys(result.errors)[0];
+    getFieldInput(firstInvalidField)?.focus();
     return;
   }
 
@@ -439,12 +502,24 @@ themeSelect.addEventListener("change", () => {
     : `${label} theme selected, but this browser did not save the choice.`;
 });
 
+subjectInput.addEventListener("change", () => {
+  updateCategoryField();
+  setFieldError("subject");
+  formMessage.textContent = "";
+});
+
 for (const [name, field] of Object.entries(fields)) {
-  field.input.addEventListener(name === "subject" || name === "dueDate" ? "change" : "input", () => {
+  if (name === "subject") continue;
+  field.input.addEventListener(name === "dueDate" || name === "category" ? "change" : "input", () => {
     setFieldError(name);
     formMessage.textContent = "";
   });
 }
+
+customCategoryInput.addEventListener("input", () => {
+  setFieldError("category");
+  formMessage.textContent = "";
+});
 
 document.querySelectorAll("[data-filter]").forEach((button) => {
   button.addEventListener("click", () => {

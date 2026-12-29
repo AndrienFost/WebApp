@@ -1,4 +1,11 @@
-import { createSampleTasks, getDateKey, isDateKey, SUBJECTS } from "../src/study-rules.js";
+import {
+  createSampleTasks,
+  getDateKey,
+  getDefaultCategory,
+  isDateKey,
+  SUBJECTS,
+  validateCategory,
+} from "../src/study-rules.js";
 
 export const STORAGE_KEY = "study-grove.tasks.v1";
 export const THEME_STORAGE_KEY = "study-grove.theme.v1";
@@ -34,6 +41,7 @@ function isStoredTask(task) {
     && task.title.trim().length >= 3
     && task.title.trim().length <= 80
     && SUBJECTS.includes(task.subject)
+    && (task.category === undefined || !validateCategory(task.subject, task.category))
     && isDateKey(task.dueDate)
     && Number.isInteger(task.minutes)
     && task.minutes >= 10
@@ -71,6 +79,7 @@ export function loadTasks(storage, now = new Date()) {
   if (!Array.isArray(parsed)) return { tasks: samples, source: "recovered" };
   const validTasks = parsed.filter(isStoredTask).map((task) => ({
     ...task,
+    category: typeof task.category === "string" ? task.category.trim() : getDefaultCategory(task.subject),
     timerEndsAt: Number.isFinite(task.timerEndsAt) ? task.timerEndsAt : null,
     timerRemainingMs: Number.isFinite(task.timerRemainingMs) ? task.timerRemainingMs : null,
   }));
