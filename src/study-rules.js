@@ -4,6 +4,7 @@ export const TITLE_MAX_LENGTH = 80;
 export const MINUTES_MIN = 10;
 export const MINUTES_MAX = 120;
 export const MINUTES_STEP = 5;
+export const MILLISECONDS_PER_MINUTE = 60_000;
 
 export function getDateKey(date = new Date()) {
   const year = date.getFullYear();
@@ -79,6 +80,8 @@ export function createSampleTasks(today = getDateKey()) {
       dueDate: addDays(today, 1),
       minutes: 30,
       completed: false,
+      timerEndsAt: null,
+      timerRemainingMs: null,
     },
     {
       id: "sample-ecosystems",
@@ -87,6 +90,63 @@ export function createSampleTasks(today = getDateKey()) {
       dueDate: addDays(today, 3),
       minutes: 45,
       completed: false,
+      timerEndsAt: null,
+      timerRemainingMs: null,
     },
   ];
+}
+
+export function getTaskTimerRemainingMs(task, now = Date.now()) {
+  if (task.completed) return null;
+  if (Number.isFinite(task.timerEndsAt)) return Math.max(0, task.timerEndsAt - now);
+  if (Number.isFinite(task.timerRemainingMs)) return Math.max(0, task.timerRemainingMs);
+  return null;
+}
+
+export function getTaskProgressPercent(task, now = Date.now()) {
+  if (task.completed) return 100;
+  const remaining = getTaskTimerRemainingMs(task, now);
+  if (remaining === null || task.minutes <= 0) return 0;
+  const total = task.minutes * MILLISECONDS_PER_MINUTE;
+  return Math.min(100, Math.max(0, (1 - remaining / total) * 100));
+}
+
+export function startTaskTimer(task, now = Date.now()) {
+  const remaining = task.completed
+    ? task.minutes * MILLISECONDS_PER_MINUTE
+    : Number.isFinite(task.timerRemainingMs)
+      ? task.timerRemainingMs
+      : task.minutes * MILLISECONDS_PER_MINUTE;
+
+  return {
+    ...task,
+    completed: false,
+    timerEndsAt: now + remaining,
+    timerRemainingMs: null,
+  };
+}
+
+export function completeTaskTimer(task) {
+  return {
+    ...task,
+    completed: true,
+    timerEndsAt: null,
+    timerRemainingMs: null,
+  };
+}
+
+export function pauseTaskTimer(task, now = Date.now()) {
+  if (!Number.isFinite(task.timerEndsAt)) return task;
+  const remaining = getTaskTimerRemainingMs(task, now);
+  if (remaining <= 0) return completeTaskTimer(task);
+
+  return {
+    ...task,
+    timerEndsAt: null,
+    timerRemainingMs: remaining,
+  };
+}
+
+export function isTaskTimerFinished(task, now = Date.now()) {
+  return !task.completed && Number.isFinite(task.timerEndsAt) && task.timerEndsAt <= now;
 }

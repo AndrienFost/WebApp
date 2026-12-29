@@ -1,4 +1,12 @@
-import { validateTask } from "../src/study-rules.js";
+import {
+  completeTaskTimer,
+  getTaskProgressPercent,
+  getTaskTimerRemainingMs,
+  isTaskTimerFinished,
+  pauseTaskTimer,
+  startTaskTimer,
+  validateTask,
+} from "../src/study-rules.js";
 import { loadTasks, saveTasks } from "./storage.js";
 
 const form = document.querySelector("#task-form");
@@ -113,6 +121,43 @@ function updateOdometer(element, value) {
   }, { once: true });
 }
 
+function fadeCardsOut(taskIds, onComplete) {
+  const ids = new Set(taskIds);
+  const cards = [...list.querySelectorAll("[data-task-id]")]
+    .filter((card) => ids.has(card.dataset.taskId));
+  const reducedMotion = typeof window.matchMedia === "function"
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (cards.length === 0 || reducedMotion) {
+    onComplete();
+    return;
+  }
+
+  let remaining = cards.length;
+  let finished = false;
+  let timeoutId;
+  const listeners = new Map();
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    window.clearTimeout(timeoutId);
+    for (const [card, listener] of listeners) card.removeEventListener("transitionend", listener);
+    onComplete();
+  };
+
+  timeoutId = window.setTimeout(finish, 400);
+  for (const card of cards) {
+    const handleTransition = (event) => {
+      if (event.target !== card || event.propertyName !== "opacity") return;
+      remaining -= 1;
+      if (remaining === 0) finish();
+    };
+    listeners.set(card, handleTransition);
+    card.addEventListener("transitionend", handleTransition);
+    card.classList.add("is-leaving");
+  }
+}
+
 function formatDueDate(dateKey) {
   const [year, month, day] = dateKey.split("-").map(Number);
   return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" })
@@ -129,9 +174,36 @@ function createButton(label, className, action, ariaLabel = label) {
   return button;
 }
 
+function formatCountdown(milliseconds) {
+  const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function getTimerLabel(task, now = Date.now()) {
+  if (task.completed) return `${task.minutes} min session`;
+  if (Number.isFinite(task.timerEndsAt)) return `Time left ${formatCountdown(getTaskTimerRemainingMs(task, now))}`;
+  if (Number.isFinite(task.timerRemainingMs)) return `Paused - ${formatCountdown(task.timerRemainingMs)} left`;
+  return `Session ${task.minutes} min`;
+}
+
+function updateTaskProgress(progress, task, now = Date.now()) {
+  const percent = getTaskProgressPercent(task, now);
+  const rounded = Math.round(percent);
+  progress.style.setProperty("--progress", `${percent}%`);
+  progress.setAttribute("aria-valuenow", String(rounded));
+  progress.setAttribute("aria-valuetext", task.completed
+    ? "Completed"
+    : percent === 0
+      ? "Not started"
+      : `${rounded}% complete`);
+}
+
 function createTaskCard(task) {
   const card = document.createElement("article");
   card.className = task.completed ? "task-card is-complete" : "task-card";
+  card.dataset.taskId = task.id;
 
   const top = document.createElement("div");
   top.className = "task-card-top";
@@ -147,21 +219,35 @@ function createTaskCard(task) {
   const due = document.createElement("span");
   due.textContent = `Due ${formatDueDate(task.dueDate)}`;
   const time = document.createElement("span");
-  time.textContent = `${task.minutes} min`;
+  time.dataset.timerDisplay = task.id;
+  time.textContent = getTimerLabel(task);
   meta.append(due, time);
+
+  const progress = document.createElement("div");
+  progress.className = "task-progress-fill";
+  progress.dataset.taskProgress = task.id;
+  progress.setAttribute("role", "progressbar");
+  progress.setAttribute("aria-label", `Study progress for ${task.title}`);
+  progress.setAttribute("aria-valuemin", "0");
+  progress.setAttribute("aria-valuemax", "100");
+  updateTaskProgress(progress, task);
 
   const actions = document.createElement("div");
   actions.className = "task-card-actions";
-  actions.append(createButton(
-    task.completed ? "Mark to do" : "Mark done",
-    "task-action",
-    () => toggleTask(task.id),
-    task.completed ? `Mark ${task.title} as to do` : `Mark ${task.title} as done`,
-  ));
+  if (Number.isFinite(task.timerEndsAt) && !task.completed) {
+    actions.append(createButton("Pause", "task-action", () => pauseTimer(task.id), `Pause timer for ${task.title}`));
+    actions.append(createButton("Complete", "task-action", () => completeTask(task.id), `Complete ${task.title} now`));
+  } else {
+    const startLabel = task.completed ? "Start again" : Number.isFinite(task.timerRemainingMs) ? "Resume" : "Start";
+    actions.append(createButton(startLabel, "task-action", () => startTimer(task.id), `Start timer for ${task.title}`));
+    if (Number.isFinite(task.timerRemainingMs)) {
+      actions.append(createButton("Complete", "task-action", () => completeTask(task.id), `Complete ${task.title} now`));
+    }
+  }
   actions.append(createButton("Edit", "task-action", () => editTask(task.id), `Edit ${task.title}`));
   actions.append(createButton("Delete", "task-action task-action-danger", () => deleteTask(task.id), `Delete ${task.title}`));
 
-  card.append(top, meta, actions);
+  card.append(top, meta, progress, actions);
   return card;
 }
 
@@ -193,6 +279,12 @@ function persist(message) {
     : "The change is visible for now, but this browser did not allow saving it.";
 }
 
+function persistAndRender(message, cardsToFade = []) {
+  persist(message);
+  if (cardsToFade.length > 0) fadeCardsOut(cardsToFade, render);
+  else render();
+}
+
 function resetForm() {
   form.reset();
   editingId = null;
@@ -218,10 +310,60 @@ function editTask(id) {
   form.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-function toggleTask(id) {
-  tasks = tasks.map((task) => task.id === id ? { ...task, completed: !task.completed } : task);
-  persist("Study plan updated.");
-  render();
+function startTimer(id) {
+  const selected = tasks.find((task) => task.id === id);
+  if (!selected) return;
+  tasks = tasks.map((task) => task.id === id
+    ? startTaskTimer(task)
+    : task);
+  const shouldFade = selected.completed && filter === "completed";
+  persistAndRender(
+    Number.isFinite(selected.timerRemainingMs) ? "Study timer resumed." : "Study timer started.",
+    shouldFade ? [id] : [],
+  );
+}
+
+function pauseTimer(id) {
+  const selected = tasks.find((task) => task.id === id);
+  if (!selected || !Number.isFinite(selected.timerEndsAt)) return;
+  const paused = pauseTaskTimer(selected);
+  tasks = tasks.map((task) => task.id === id
+    ? paused
+    : task);
+  persistAndRender(paused.completed ? "Timer finished. Study task completed." : "Study timer paused.");
+}
+
+function completeTask(id) {
+  tasks = tasks.map((task) => task.id === id
+    ? completeTaskTimer(task)
+    : task);
+  persistAndRender("Study task completed.", filter === "planned" ? [id] : []);
+}
+
+function updateTimerDisplays() {
+  const now = Date.now();
+  const finished = tasks.filter((task) => isTaskTimerFinished(task, now));
+
+  if (finished.length > 0) {
+    const finishedIds = new Set(finished.map((task) => task.id));
+    tasks = tasks.map((task) => finishedIds.has(task.id)
+      ? completeTaskTimer(task)
+      : task);
+    persistAndRender(
+      finished.length === 1 ? "Timer finished. Study task completed." : "Timers finished. Study tasks completed.",
+      filter === "planned" ? [...finishedIds] : [],
+    );
+    return;
+  }
+
+  for (const display of list.querySelectorAll("[data-timer-display]")) {
+    const task = tasks.find((item) => item.id === display.dataset.timerDisplay);
+    if (task) display.textContent = getTimerLabel(task, now);
+  }
+  for (const progress of list.querySelectorAll("[data-task-progress]")) {
+    const task = tasks.find((item) => item.id === progress.dataset.taskProgress);
+    if (task) updateTaskProgress(progress, task, now);
+  }
 }
 
 function deleteTask(id) {
@@ -247,10 +389,19 @@ form.addEventListener("submit", (event) => {
   }
 
   if (editingId) {
+    const previous = tasks.find((task) => task.id === editingId);
+    const durationChanged = previous?.minutes !== result.value.minutes;
+    const timerWasActive = Number.isFinite(previous?.timerEndsAt) || Number.isFinite(previous?.timerRemainingMs);
     tasks = tasks.map((task) => task.id === editingId
-      ? { ...task, ...result.value }
+      ? {
+        ...task,
+        ...result.value,
+        ...(durationChanged ? { timerEndsAt: null, timerRemainingMs: null } : {}),
+      }
       : task);
-    persist("Your study task was updated.");
+    persist(durationChanged && timerWasActive
+      ? "Study time changed. Start the timer again."
+      : "Your study task was updated.");
   } else {
     const id = globalThis.crypto?.randomUUID?.() || `task-${Date.now()}-${Math.random().toString(16).slice(2)}`;
     tasks = [...tasks, { id, ...result.value, completed: false }];
@@ -280,3 +431,5 @@ document.querySelectorAll("[data-filter]").forEach((button) => {
 });
 
 render();
+updateTimerDisplays();
+window.setInterval(updateTimerDisplays, 1000);

@@ -4,7 +4,13 @@ import {
   SUBJECTS,
   addDays,
   createSampleTasks,
+  completeTaskTimer,
+  getTaskProgressPercent,
+  getTaskTimerRemainingMs,
   isDateKey,
+  isTaskTimerFinished,
+  pauseTaskTimer,
+  startTaskTimer,
   validateTask,
 } from "../src/study-rules.js";
 
@@ -53,4 +59,48 @@ test("sample tasks use valid dates and durations", () => {
   for (const sample of samples) {
     assert.equal(validateTask(sample).valid, true);
   }
+});
+
+test("starting a task uses its planned minutes for the countdown", () => {
+  const task = createSampleTasks("2030-02-14")[0];
+  const started = startTaskTimer(task, 1000);
+  assert.equal(started.timerEndsAt, 30 * 60_000 + 1000);
+  assert.equal(started.timerRemainingMs, null);
+  assert.equal(getTaskTimerRemainingMs(started, 61_000), 29 * 60_000);
+  assert.equal(isTaskTimerFinished(started, 30 * 60_000 + 1000), true);
+});
+
+test("paused timers keep their remaining time and resume from there", () => {
+  const task = createSampleTasks("2030-02-14")[0];
+  const started = startTaskTimer(task, 1000);
+  const paused = pauseTaskTimer(started, 61_000);
+  assert.equal(paused.timerEndsAt, null);
+  assert.equal(paused.timerRemainingMs, 29 * 60_000);
+
+  const resumed = startTaskTimer(paused, 70_000);
+  assert.equal(resumed.timerEndsAt, 70_000 + 29 * 60_000);
+  assert.equal(resumed.timerRemainingMs, null);
+});
+
+test("a finished timer completes the task and clears timer state", () => {
+  const task = startTaskTimer(createSampleTasks("2030-02-14")[0], 1000);
+  const finished = pauseTaskTimer(task, 30 * 60_000 + 1000);
+  assert.equal(finished.completed, true);
+  assert.equal(finished.timerEndsAt, null);
+  assert.equal(finished.timerRemainingMs, null);
+
+  const manuallyCompleted = completeTaskTimer(task);
+  assert.equal(manuallyCompleted.completed, true);
+  assert.equal(manuallyCompleted.timerEndsAt, null);
+});
+
+test("task progress fills with timer time and stays full when completed", () => {
+  const task = createSampleTasks("2030-02-14")[0];
+  assert.equal(getTaskProgressPercent(task, 1000), 0);
+
+  const started = startTaskTimer(task, 1000);
+  assert.equal(getTaskProgressPercent(started, 15 * 60_000 + 1000), 50);
+  const paused = pauseTaskTimer(started, 15 * 60_000 + 1000);
+  assert.equal(getTaskProgressPercent(paused, 100_000_000), 50);
+  assert.equal(getTaskProgressPercent(completeTaskTimer(paused), 100_000_000), 100);
 });

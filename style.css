@@ -291,12 +291,30 @@ h1 {
 .task-list { display: grid; gap: 10px; }
 
 .task-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   padding: 15px 15px 14px;
   border: 1px solid #e9ece7;
   border-radius: 11px;
   background: #fff;
+  transition: opacity .28s ease, transform .28s ease;
 }
 
+.task-card.is-leaving { opacity: 0; transform: translateY(-5px); pointer-events: none; }
+.task-card > :not(.task-progress-fill) { position: relative; z-index: 1; }
+.task-progress-fill {
+  position: absolute;
+  z-index: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--progress, 0%);
+  border-radius: 0 0 10px 10px;
+  background: linear-gradient(0deg, #dcebdc 0%, #eef5e9 100%);
+  pointer-events: none;
+  transition: height 1s linear;
+}
 .task-card.is-complete { background: #fbfcfa; }
 .task-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .task-card h3 { margin: 0; overflow-wrap: anywhere; color: #2d3b33; font-size: 14px; font-weight: 700; line-height: 1.4; }
@@ -356,6 +374,7 @@ h1 {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  .task-card { transition-duration: .01ms !important; }
   .odometer--up .odometer-outgoing,
   .odometer--up .odometer-incoming,
   .odometer--down .odometer-outgoing,

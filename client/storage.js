@@ -17,7 +17,13 @@ function isStoredTask(task) {
     && task.minutes >= 10
     && task.minutes <= 120
     && task.minutes % 5 === 0
-    && typeof task.completed === "boolean";
+    && typeof task.completed === "boolean"
+    && (task.timerEndsAt == null || Number.isFinite(task.timerEndsAt))
+    && (task.timerRemainingMs == null
+      || (Number.isFinite(task.timerRemainingMs)
+        && task.timerRemainingMs > 0
+        && task.timerRemainingMs <= task.minutes * 60_000))
+    && !(Number.isFinite(task.timerEndsAt) && Number.isFinite(task.timerRemainingMs));
 }
 
 export function loadTasks(storage, now = new Date()) {
@@ -41,7 +47,11 @@ export function loadTasks(storage, now = new Date()) {
   }
 
   if (!Array.isArray(parsed)) return { tasks: samples, source: "recovered" };
-  const validTasks = parsed.filter(isStoredTask);
+  const validTasks = parsed.filter(isStoredTask).map((task) => ({
+    ...task,
+    timerEndsAt: Number.isFinite(task.timerEndsAt) ? task.timerEndsAt : null,
+    timerRemainingMs: Number.isFinite(task.timerRemainingMs) ? task.timerRemainingMs : null,
+  }));
   if (validTasks.length !== parsed.length) {
     return { tasks: validTasks.length > 0 ? validTasks : samples, source: "recovered" };
   }

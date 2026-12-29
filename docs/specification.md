@@ -14,6 +14,7 @@ Each task has:
 - `dueDate`: a real calendar date in `YYYY-MM-DD` form
 - `minutes`: the planned study time
 - `completed`: whether the task is done
+- `timerEndsAt` and `timerRemainingMs`: the running deadline or paused time, saved locally when needed
 
 ## Business rules
 
@@ -28,6 +29,10 @@ Each rule is implemented in `src/study-rules.js` and covered by tests in `test/s
 
 - The user can add, view, edit, and delete study tasks.
 - The user can mark a task done and reopen it.
+- Starting a task begins a countdown for its planned minutes. A running timer can be paused and resumed, or completed early. When it reaches zero, the task is marked done automatically.
+- Each task card fills from the bottom as its timer runs, holds its fill while paused, and is fully filled when completed.
+- When a completed or restarted task leaves the currently selected task filter, its card fades out before it is removed from that view.
+- Timer state survives reloads in the same browser. Changing the planned duration resets its timer so the next start uses the new duration.
 - The task list can show all tasks, tasks to do, or completed tasks.
 - The summary shows the number of tasks, the planned minutes for tasks not yet done, and the number completed.
 - On first visit, two fictional tasks are shown so the app has something to demonstrate.
@@ -58,3 +63,5 @@ Each rule is implemented in `src/study-rules.js` and covered by tests in `test/s
 - A past due date remains valid, because the task may be overdue.
 - Deleting the last task shows the empty state. A filter with no matching tasks shows a separate empty state.
 - Reloading restores saved tasks; clearing browser storage returns the app to its fictional samples.
+- Starting a 30-minute task begins at 30:00. Pausing and resuming keeps the remaining time; reaching 00:00 completes the task.
+- A task with no started timer shows an empty progress fill; half of the session elapsed shows half fill.

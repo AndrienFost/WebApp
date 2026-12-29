@@ -2,7 +2,7 @@
 
 **GitHub Pages URL (deployment pending):** [Study Grove](https://andrienfost.github.io/WebApp/)
 
-Study Grove is a small study planner demo for students who want to break schoolwork into clear, manageable sessions. Its strong point is a calm, low-friction plan: short session estimates, simple filters, and a summary that shows how much time is still planned. The app runs in the browser and keeps tasks on the current device.
+Study Grove is a small study planner demo for students who want to break schoolwork into clear, manageable sessions. Its strong point is a calm, low-friction plan with short countdown timers, simple filters, and a summary of planned time. The app runs in the browser and keeps tasks on the current device.
 
 ## Run it locally
 
