@@ -43,7 +43,7 @@ The `pages.yml` workflow runs the tests and publishes the static site to GitHub 
 
 ## Resources and licenses
 
-- The app uses HTML, CSS, browser APIs, and Node.js built-in modules. It has no installed runtime libraries or external images, fonts, sounds, 3D models, or tutorial-derived code. Typography uses fonts already on the device; small decorative marks and seasonal background motion are drawn with text and CSS.
+- The app uses HTML, CSS, browser APIs, and Node.js built-in modules. It has no installed runtime libraries or external images, fonts, sounds, 3D models, or tutorial-derived code. Typography uses fonts already on the device; small decorative marks, seasonal background motion, and side illustrations are drawn with CSS.
 - The GitHub Actions used by the publishing workflow are [checkout](https://github.com/actions/checkout/blob/main/LICENSE), [setup-node](https://github.com/actions/setup-node/blob/main/LICENSE), [configure-pages](https://github.com/actions/configure-pages/blob/main/LICENSE), [upload-pages-artifact](https://github.com/actions/upload-pages-artifact/blob/main/LICENSE), and [deploy-pages](https://github.com/actions/deploy-pages/blob/main/LICENSE). Their published licenses are MIT.
 - The project code is released under the MIT License in [LICENSE](LICENSE).
 
