@@ -1,7 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createSampleTasks } from "../src/study-rules.js";
-import { STORAGE_KEY, loadTasks, saveTasks } from "../client/storage.js";
+import {
+  STORAGE_KEY,
+  THEME_STORAGE_KEY,
+  loadTasks,
+  loadTheme,
+  saveTasks,
+  saveTheme,
+} from "../client/storage.js";
 
 function makeStorage(initial = new Map()) {
   const values = initial;
@@ -43,4 +50,26 @@ test("storage failures return sample data and report that persistence is unavail
   assert.equal(loadTasks(storage).source, "unavailable");
   assert.equal(saveTasks(storage, []), false);
   assert.equal(loadTasks(null).source, "unavailable");
+});
+
+test("theme preference is saved and invalid theme values fall back to Base", () => {
+  const storage = makeStorage();
+  assert.equal(loadTheme(storage), "base");
+  assert.equal(saveTheme(storage, "winter"), true);
+  assert.equal(storage.getItem(THEME_STORAGE_KEY), "winter");
+  assert.equal(loadTheme(storage), "winter");
+  assert.equal(saveTheme(storage, "neon"), false);
+
+  storage.setItem(THEME_STORAGE_KEY, "neon");
+  assert.equal(loadTheme(storage), "base");
+});
+
+test("theme preference handles unavailable browser storage", () => {
+  const storage = {
+    getItem() { throw new Error("storage disabled"); },
+    setItem() { throw new Error("storage disabled"); },
+  };
+  assert.equal(loadTheme(storage), "base");
+  assert.equal(saveTheme(storage, "dark"), false);
+  assert.equal(loadTheme(null), "base");
 });

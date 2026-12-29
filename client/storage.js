@@ -1,6 +1,28 @@
 import { createSampleTasks, getDateKey, isDateKey, SUBJECTS } from "../src/study-rules.js";
 
 export const STORAGE_KEY = "study-grove.tasks.v1";
+export const THEME_STORAGE_KEY = "study-grove.theme.v1";
+export const THEMES = ["base", "spring", "summer", "autumn", "winter", "dark"];
+
+export function loadTheme(storage) {
+  if (!storage) return "base";
+  try {
+    const saved = storage.getItem(THEME_STORAGE_KEY);
+    return THEMES.includes(saved) ? saved : "base";
+  } catch {
+    return "base";
+  }
+}
+
+export function saveTheme(storage, theme) {
+  if (!storage || !THEMES.includes(theme)) return false;
+  try {
+    storage.setItem(THEME_STORAGE_KEY, theme);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function isStoredTask(task) {
   return task !== null

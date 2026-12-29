@@ -51,6 +51,8 @@ Each rule is implemented in `src/study-rules.js` and covered by tests in `test/s
 ## Layout and boundaries
 
 - The page adapts to narrow mobile screens and larger screens.
+- The visitor can choose Base, Spring, Summer, Autumn, or Winter palettes, or Dark mode. The choice is saved in this browser and starts at Base when no valid preference exists.
+- Seasonal themes show subtle CSS-drawn flowers, sun glints, leaves, or snowflakes behind the content. Base and Dark remain still, and seasonal motion is disabled when reduced motion is requested.
 - The local Node server only serves static files. App logic runs in the browser; no API keys, personal customer data, or server database are used.
 - This is a class demo. Local data and browser-side rules can be changed by a user, and the data is not synchronized to another device.
 

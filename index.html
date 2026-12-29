@@ -10,12 +10,37 @@
     <script type="module" src="./client/main.js"></script>
   </head>
   <body>
+    <div class="seasonal-scene" aria-hidden="true">
+      <span class="season-particle"></span>
+      <span class="season-particle"></span>
+      <span class="season-particle"></span>
+      <span class="season-particle"></span>
+      <span class="season-particle"></span>
+      <span class="season-particle"></span>
+      <span class="season-particle"></span>
+      <span class="season-particle"></span>
+      <span class="season-particle"></span>
+      <span class="season-particle"></span>
+    </div>
     <header class="topbar">
       <a class="brand" href="./" aria-label="Study Grove home">
         <span class="brand-mark" aria-hidden="true">sg</span>
         <span>study grove</span>
       </a>
-      <span class="topbar-note">A calm corner for your schoolwork</span>
+      <div class="topbar-tools">
+        <span class="topbar-note">A calm corner for your schoolwork</span>
+        <label class="theme-picker" for="theme-select">
+          <span>Theme</span>
+          <select id="theme-select" aria-label="Choose a website theme">
+            <option value="base">Base</option>
+            <option value="spring">Spring</option>
+            <option value="summer">Summer</option>
+            <option value="autumn">Autumn</option>
+            <option value="winter">Winter</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+      </div>
     </header>
 
     <main class="page-shell">

@@ -7,7 +7,7 @@ import {
   startTaskTimer,
   validateTask,
 } from "../src/study-rules.js";
-import { loadTasks, saveTasks } from "./storage.js";
+import { THEMES, loadTasks, loadTheme, saveTasks, saveTheme } from "./storage.js";
 
 const form = document.querySelector("#task-form");
 const titleInput = document.querySelector("#task-title");
@@ -27,6 +27,7 @@ const completedCount = document.querySelector("#completed-count");
 const plannedCountText = document.querySelector("#planned-count-text");
 const plannedMinutesText = document.querySelector("#planned-minutes-text");
 const completedCountText = document.querySelector("#completed-count-text");
+const themeSelect = document.querySelector("#theme-select");
 
 const fields = {
   title: { input: titleInput, error: document.querySelector("#title-error") },
@@ -41,6 +42,10 @@ try {
 } catch {
   browserStorage = null;
 }
+
+const savedTheme = loadTheme(browserStorage);
+themeSelect.value = savedTheme;
+applyTheme(savedTheme);
 
 const loaded = loadTasks(browserStorage);
 let tasks = loaded.tasks;
@@ -64,6 +69,13 @@ function setFieldError(name, message = "") {
   field.error.textContent = message;
   if (message) field.input.setAttribute("aria-invalid", "true");
   else field.input.removeAttribute("aria-invalid");
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const pageColor = getComputedStyle(document.documentElement).getPropertyValue("--page-bg").trim();
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  if (pageColor && themeColor) themeColor.setAttribute("content", pageColor);
 }
 
 function clearErrors() {
@@ -413,6 +425,20 @@ form.addEventListener("submit", (event) => {
 });
 
 cancelButton.addEventListener("click", resetForm);
+themeSelect.addEventListener("change", () => {
+  const theme = themeSelect.value;
+  if (!THEMES.includes(theme)) {
+    themeSelect.value = loadTheme(browserStorage);
+    return;
+  }
+
+  applyTheme(theme);
+  const label = themeSelect.selectedOptions[0]?.textContent || "Theme";
+  appMessage.textContent = saveTheme(browserStorage, theme)
+    ? `${label} theme selected.`
+    : `${label} theme selected, but this browser did not save the choice.`;
+});
+
 for (const [name, field] of Object.entries(fields)) {
   field.input.addEventListener(name === "subject" || name === "dueDate" ? "change" : "input", () => {
     setFieldError(name);
